@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bipin's AI Chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a sticky control bar on top; on the left a tabbed workspace (job, team, bench, saved, keys); on the right the relay line and the live conversation. The relay line is the one bold moment. */
+:root{--bg:#eef1f5;--surface:#fbfcfd;--field:#ffffff;--ink:#111621;--muted:#586174;--line:#d6dce5;--accent:#1f3df0;--accent-soft:#e7ebff;--on-accent:#ffffff;--good:#0c7a55;--bad:#b3261e;--shadow:0 1px 2px rgba(17,22,33,.06),0 8px 24px rgba(17,22,33,.08);--b1:#2f5bea;--b2:#c2185b;--b3:#0b7a5b;--b4:#a85a05;--b5:#7a3fd1;--b6:#0b7f9a;--on-bot:#ffffff;--display:"Bricolage Grotesque","Hiragino Sans","Yu Gothic","Noto Sans Devanagari",system-ui,sans-serif;--body:"IBM Plex Sans","Hiragino Sans","Yu Gothic","Noto Sans Devanagari",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1118;--surface:#151b25;--field:#0f141c;--ink:#e6eaf2;--muted:#97a3b7;--line:#283141;--accent:#8ea0ff;--accent-soft:#1d2547;--on-accent:#0d1118;--good:#4cd4a0;--bad:#ff8a80;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.45);--b1:#7d9bff;--b2:#ff7fb0;--b3:#3fd1a3;--b4:#f1ab4d;--b5:#b992ff;--b6:#4cc6e3;--on-bot:#0d1118}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1118;--surface:#151b25;--field:#0f141c;--ink:#e6eaf2;--muted:#97a3b7;--line:#283141;--accent:#8ea0ff;--accent-soft:#1d2547;--on-accent:#0d1118;--good:#4cd4a0;--bad:#ff8a80;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.45);--b1:#7d9bff;--b2:#ff7fb0;--b3:#3fd1a3;--b4:#f1ab4d;--b5:#b992ff;--b6:#4cc6e3;--on-bot:#0d1118}
+:root[data-theme="light"]{color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+[hidden]{display:none!important}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08)}
+.btn.small{min-height:34px;padding:0 12px;font-size:.875rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.field{width:100%;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:8px}
+textarea.field{min-height:88px;resize:vertical;line-height:1.5}
+select.field{width:auto;min-height:42px}
+.field:disabled{opacity:.6}
+.label{font:500 .75rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hint{margin:0;color:var(--muted);font-size:.875rem}
+.chk{display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--muted)}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.ok{color:var(--good)}.bad{color:var(--bad)}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;max-width:1240px;margin:0 auto;padding:10px 16px}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:34px;height:34px;color:var(--line)}
+.mark .c1{fill:var(--b1)}.mark .c2{fill:var(--b2)}.mark .c3{fill:var(--b3)}
+.brand-name{font:800 1.25rem/1 var(--display);letter-spacing:-.02em}
+.brand-txt{display:flex;flex-direction:column;gap:5px}
+.boss{font:500 .625rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pics{display:flex;flex-wrap:wrap;gap:8px}
+.pic{position:relative;width:84px;height:84px}
+.pic img{display:block;width:100%;height:100%;object-fit:cover;border:1px solid var(--line);border-radius:8px}
+.pic .icon-btn{position:absolute;top:-8px;right:-8px;width:28px;height:28px;font-size:.75rem}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill-btn{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 11px;border:1px solid var(--line);border-radius:99px;background:var(--surface);cursor:pointer;font:500 .75rem/1 var(--mono)}
+.pill-btn:hover{border-color:var(--muted)}
+.led{width:8px;height:8px;border-radius:50%;background:var(--line);box-shadow:inset 0 0 0 1px var(--muted)}
+.pill-btn.on .led{background:var(--good);box-shadow:none}
+.spacer{flex:1 1 20px}
+.sum{margin:0;font:500 .8125rem/1.3 var(--mono);color:var(--muted)}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl select{min-height:40px;padding:6px 10px}
+.btn.start{min-height:42px;padding:0 20px}
+
+/* page */
+.app{max-width:1240px;margin:0 auto;padding:16px 16px 72px}
+.warn{margin:0 0 16px;padding:12px 14px;border:2px solid var(--bad);border-radius:10px;background:var(--surface);font-weight:500}
+.note-line{margin:0 0 12px;min-height:0;font-weight:500}
+.note-line:empty{display:none}
+.work{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:960px){.work{grid-template-columns:minmax(380px,460px) minmax(0,1fr);align-items:start}}
+.pane,.relay{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.relay{display:flex;flex-direction:column;gap:12px;padding:16px}
+h2{margin:0;font:700 1.25rem/1.2 var(--display);letter-spacing:-.01em;text-wrap:balance}
+h3{margin:0;font:700 1.0625rem/1.2 var(--display)}
+
+/* tabs */
+.tabs{display:flex;overflow-x:auto;padding:6px 8px 0;border-bottom:1px solid var(--line)}
+.tab{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.cnt{min-width:20px;padding:2px 6px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font:600 .6875rem/1.3 var(--mono);text-align:center}
+.cnt:empty{display:none}
+.tabpanel{display:flex;flex-direction:column;gap:14px;padding:16px}
+
+/* templates */
+.grp{margin:10px 0 0;font:500 .75rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:8px}
+.tpl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);cursor:pointer;text-align:left}
+.tpl:hover:not(:disabled){border-color:var(--muted)}
+.tpl[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tpl:disabled{opacity:.55;cursor:not-allowed}
+.tpl b{font:700 .9375rem/1.2 var(--display)}
+.tpl span{font-size:.8125rem;line-height:1.35;color:var(--muted)}
+.tpl small{font:500 .6875rem/1 var(--mono);color:var(--accent)}
+.field-block{display:flex;flex-direction:column;gap:6px}
+
+/* team */
+.builder{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed var(--accent);border-radius:10px;background:var(--accent-soft)}
+.builder b{font:700 .9375rem/1.2 var(--display)}
+.bots{display:flex;flex-direction:column;gap:10px}
+.bot{display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--field);border:1px solid var(--line);border-left:4px solid var(--bc);border-radius:10px}
+.bot-top{display:flex;align-items:center;gap:6px}
+.bot-top .idx{flex:none;width:22px;font:600 .8125rem/1 var(--mono);color:var(--bc)}
+.bot-top .nm{flex:1;min-width:0;padding:6px 8px;background:transparent;border:1px solid transparent;border-radius:6px;font:700 1.0625rem/1.2 var(--display)}
+.bot-top .nm:hover:not(:disabled),.bot-top .nm:focus{border-color:var(--line)}
+.tag{flex:none;padding:3px 7px;border:1px solid var(--line);border-radius:99px;font:500 .6875rem/1 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.icon-btn{flex:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}
+.icon-btn:hover:not(:disabled){border-color:var(--muted)}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
+@media (pointer:coarse){.icon-btn{width:42px;height:42px}}
+.model-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px}
+.model-row .field{min-height:40px;padding:8px 10px}
+.model-row input{font:500 .8125rem/1.3 var(--mono)}
+.bot-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+
+/* bench, saved, keys */
+.bench-item,.res{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.bench-item{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:10px}
+.bench-item .txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bench-item b,.res b{font:700 .9375rem/1.25 var(--display);overflow-wrap:anywhere}
+.bench-item span{font-size:.8125rem;line-height:1.35;color:var(--muted)}
+.bench-act{display:flex;gap:6px;flex:none}
+.res-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 10px}
+.res .meta{font:400 .75rem/1.3 var(--mono);color:var(--muted)}
+.res pre{margin:0;padding:10px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:400 .875rem/1.5 var(--body);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.res-act{display:flex;flex-wrap:wrap;gap:6px}
+.empty{margin:0;padding:16px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+.keyrow{display:flex;flex-direction:column;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.keyrow .row input{flex:1 1 200px;min-width:0}
+.keyrow .mono-in{font:500 .875rem/1.3 var(--mono)}
+
+/* relay */
+.relay-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.status{margin:0;font:500 .8125rem/1.4 var(--mono);color:var(--muted)}
+.track-wrap{overflow-x:auto;padding:10px 4px 12px}
+.track{display:flex;align-items:flex-start;width:100%;min-width:max-content;margin:0;padding:0;list-style:none}
+.stn{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:96px;text-align:center}
+.dot{position:relative;display:grid;place-items:center;width:38px;height:38px;border:2px solid var(--bc);border-radius:50%;background:var(--surface);color:var(--bc);font:600 .9375rem/1 var(--mono)}
+.stn.live .dot,.stn.done .dot{background:var(--bc);color:var(--on-bot)}
+.stn.live .dot::after{content:"";position:absolute;inset:-7px;border:2px solid var(--bc);border-radius:50%;opacity:.6;animation:ring 1.4s ease-out infinite}
+@keyframes ring{from{transform:scale(.8);opacity:.8}to{transform:scale(1.3);opacity:0}}
+.stn.fail .dot{border-style:dashed}
+.stn .nm{font:700 .875rem/1.2 var(--display);overflow-wrap:anywhere}
+.stn .st{font:400 .6875rem/1.2 var(--mono);color:var(--muted)}
+.stn .pv{font:500 .625rem/1.2 var(--mono);color:var(--bc);text-transform:uppercase;letter-spacing:.05em}
+.link{position:relative;flex:1;min-width:28px;height:38px}
+.link::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--line)}
+.link.live::before{background:var(--accent)}
+.link.live::after{content:"";position:absolute;top:50%;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--accent);animation:baton 1.1s ease-in-out infinite}
+@keyframes baton{from{left:0}to{left:calc(100% - 12px)}}
+.log{display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px 14px;background:var(--field);border:1px solid var(--line);border-left:4px solid var(--bc);border-radius:10px}
+.msg.human{background:var(--accent-soft)}
+.msg header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.who{font:700 1.0625rem/1.2 var(--display);color:var(--bc)}
+.meta{font:400 .75rem/1.2 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.pill{padding:3px 7px;border:1px solid currentColor;border-radius:99px;font:600 .6875rem/1 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.pill.ok{color:var(--good)}.pill.err{color:var(--bad)}.pill.note{color:var(--muted)}
+.body{white-space:pre-wrap;overflow-wrap:anywhere}
+.body.think{color:var(--muted)}
+.body.think::after{content:"...";animation:blink 1.2s steps(3,end) infinite}
+@keyframes blink{from{opacity:.2}to{opacity:1}}
+.body.err{color:var(--bad)}
+.final{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--field);border:2px solid var(--accent);border-radius:12px}
+.final-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.final-act{display:flex;flex-wrap:wrap;gap:6px}
+.final-meta{margin:-4px 0 0;font:400 .75rem/1.3 var(--mono);color:var(--muted)}
+.final-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:460px;overflow:auto}
+.revise{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:20px;z-index:50;max-width:min(92vw,520px);padding:10px 16px;transform:translateX(-50%);border-radius:10px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow);font-weight:500;text-align:center}
+</style>
+</head>
+<body>
+<header class="bar">
+<div class="bar-in">
+<div class="brand">
+<svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M7 17h20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle class="c1" cx="7" cy="17" r="5.5"/><circle class="c2" cx="17" cy="17" r="5.5"/><circle class="c3" cx="27" cy="17" r="5.5"/></svg>
+<div class="brand-txt"><span class="brand-name">Bipin's AI Chatbot</span><span class="boss">The boss: Bipin</span></div>
+</div>
+<div class="pills" role="group" aria-label="Connections">
+<button class="pill-btn" id="pill-gemini" type="button"><span class="led"></span><span class="t"></span></button>
+<button class="pill-btn" id="pill-groq" type="button"><span class="led"></span><span class="t"></span></button>
+</div>
+<div class="spacer"></div>
+<p class="sum" id="summary"></p>
+<div class="ctl">
+<label class="label" for="rounds">Rounds</label>
+<select class="field" id="rounds"></select>
+<button class="btn primary start" id="start" type="button"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Start the team</button>
+<button class="btn start" id="stop" type="button" hidden>Stop</button>
+</div>
+</div>
+</header>
+
+<main class="app">
+<p class="warn" id="frame-warn" role="alert" hidden>You are looking at this page inside another app or a preview. Gemini and Groq cannot be reached from here. Download the file, then open it in Chrome from your Downloads folder.</p>
+<p class="note-line bad" id="run-note" role="status"></p>
+
+<div class="work">
+<section class="pane" aria-label="Workspace">
+<div class="tabs" role="tablist" aria-label="Workspace sections" id="tablist">
+<button class="tab" role="tab" id="tab-job" aria-controls="panel-job" type="button">Job<span class="cnt"></span></button>
+<button class="tab" role="tab" id="tab-team" aria-controls="panel-team" type="button">Team<span class="cnt"></span></button>
+<button class="tab" role="tab" id="tab-bench" aria-controls="panel-bench" type="button">Bench<span class="cnt"></span></button>
+<button class="tab" role="tab" id="tab-saved" aria-controls="panel-saved" type="button">Saved<span class="cnt"></span></button>
+<button class="tab" role="tab" id="tab-keys" aria-controls="panel-keys" type="button">Keys<span class="cnt"></span></button>
+</div>
+
+<div class="tabpanel" role="tabpanel" id="panel-job" aria-labelledby="tab-job">
+<div id="templates"></div>
+<div class="field-block">
+<label class="label" for="job-text">The job. Anything you want done.</label>
+<textarea class="field" id="job-text" rows="5" maxlength="4000" placeholder="Describe the job in your own words. For example: plan a 3 day trip to Kyoto on a small budget, with a day by day schedule."></textarea>
+</div>
+<div class="field-block">
+<span class="label">Pictures (optional, up to 3)</span>
+<div class="pics" id="pics"></div>
+<div class="row"><button class="btn small" id="pic-add" type="button">Add pictures</button><input type="file" id="pic-input" accept="image/*" multiple hidden></div>
+<p class="hint" id="pic-hint"></p>
+</div>
+<div class="field-block">
+<label class="label" for="notes-text">Background notes (optional)</label>
+<textarea class="field" id="notes-text" rows="3" maxlength="2000" placeholder="Anything every bot should know: voice, audience, characters, client details, the story so far."></textarea>
+</div>
+<p class="hint">Tip: press Ctrl and Enter in the job box to start. Every bot writes in the language of your job.</p>
+</div>
+
+<div class="tabpanel" role="tabpanel" id="panel-team" aria-labelledby="tab-team" hidden>
+<div class="builder">
+<b>Not sure who you need?</b>
+<p class="hint">Write your job in the Job tab, then let the Team Builder design the bots and their roles for you. It uses one request.</p>
+<div class="row"><button class="btn small primary" id="build-team" type="button">Build a team for my job</button></div>
+<p class="hint" id="build-status" role="status"></p>
+</div>
+<div class="row"><span class="label">Set every bot to</span><button class="btn small" id="all-gemini" type="button">Gemini</button><button class="btn small" id="all-groq" type="button">Groq</button></div>
+<div class="field-block">
+<label class="chk" for="auto"><input type="checkbox" id="auto" checked>When a model is busy or out of free requests, switch to a backup automatically</label>
+<p class="hint" id="auto-hint"></p>
+</div>
+<p class="hint">Bots work from top to bottom. The last bot is the checker: when it starts its reply with APPROVED, the team stops early. Each bot can use a different model.</p>
+<div class="bots" id="bots"></div>
+<div class="row"><button class="btn" id="add-bot" type="button">Add a blank bot</button><button class="btn" id="open-bench" type="button">Pick from the bench</button></div>
+</div>
+
+<div class="tabpanel" role="tabpanel" id="panel-bench" aria-labelledby="tab-bench" hidden>
+<p class="hint">Reserve bots wait here until you need them. Add one to your team, then change its job if you like. You can also save your own bots, so they are always ready.</p>
+<div class="field-block">
+<label class="label" for="bench-name">New reserve bot</label>
+<input class="field" id="bench-name" type="text" maxlength="24" placeholder="Name, for example Pricing advisor">
+<textarea class="field" id="bench-prompt" rows="3" maxlength="2000" placeholder="Its job. Say what it reads, what it writes, and when it should stop."></textarea>
+<div class="row"><button class="btn small" id="bench-save" type="button">Save to the bench</button></div>
+</div>
+<div id="bench-list" class="bots"></div>
+</div>
+
+<div class="tabpanel" role="tabpanel" id="panel-saved" aria-labelledby="tab-saved" hidden>
+<p class="hint">Finished results are saved here on this device, so nothing is lost. The newest 30 are kept.</p>
+<div id="saved-list" class="bots"></div>
+</div>
+
+<div class="tabpanel" role="tabpanel" id="panel-keys" aria-labelledby="tab-keys" hidden>
+<p class="hint">Paste your own free key for each service you want to use. A key stays in this browser and is sent only to Google or Groq. Never share a page or screenshot that shows a key.</p>
+<div class="keyrow">
+<label class="label" for="key-gemini">Gemini key</label>
+<div class="row"><input class="field mono-in" id="key-gemini" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini key"><button class="btn small" id="check-gemini" type="button">Check key</button></div>
+<p class="hint"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free Gemini key</a>. On the free plan, Google may use what you send to improve its products, so keep private things out of the job.</p>
+<p class="hint" id="status-gemini" role="status"></p>
+</div>
+<div class="keyrow">
+<label class="label" for="key-groq">Groq key (optional)</label>
+<div class="row"><input class="field mono-in" id="key-groq" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Groq key"><button class="btn small" id="check-groq" type="button">Check key</button></div>
+<p class="hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a free Groq key</a>. Groq's free plan has small daily limits that can change.</p>
+<p class="hint" id="status-groq" role="status"></p>
+</div>
+<label class="chk" for="remember"><input type="checkbox" id="remember" checked>Remember keys on this device</label>
+</div>
+</section>
+
+<section class="relay" id="relay-panel" aria-labelledby="relay-h">
+<div class="relay-head">
+<h2 id="relay-h">The relay</h2>
+<p class="status" id="relay-status" role="status" aria-live="polite"></p>
+<button class="btn small primary" id="resume" type="button" hidden>Continue</button>
+</div>
+<p class="hint" id="cost"></p>
+<div class="track-wrap"><ol class="track" id="track"></ol></div>
+<div class="log" id="log"></div>
+<div class="final" id="final" hidden>
+<div class="final-head">
+<h3 id="final-title">Final result</h3>
+<div class="final-act"><button class="btn small" id="copy" type="button">Copy</button><button class="btn small" id="download" type="button">Download</button></div>
+</div>
+<p class="final-meta" id="final-meta"></p>
+<div class="final-body" id="final-body"></div>
+<div class="revise" id="revise" hidden>
+<label class="label" for="fb-text">Not quite right? Ask the team for changes</label>
+<textarea class="field" id="fb-text" rows="2" maxlength="1000" placeholder="For example: make it shorter, friendlier, and add a line about delivery."></textarea>
+<div class="row"><button class="btn small primary" id="fb-send" type="button">Send changes to the team</button><span class="hint">One more round. Uses one request per bot.</span></div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<datalist id="models-gemini"></datalist>
+<datalist id="models-groq"></datalist>
+
+<script>
+(function () {
+"use strict";
+
+var MAX_BOTS = 8;
+var CONFIG_KEY = "bot-team-free.v1";
+var KEYS_KEY = "bot-team-free.keys.v1";
+var BENCH_KEY = "bot-team-free.bench.v1";
+var RESULTS_KEY = "bot-team-free.results.v1";
+var TABS = ["job", "team", "bench", "saved", "keys"];
+var GROUPS = ["Earn money", "Write", "Learn and build", "Any job"];
+
+/* Free-tier model names change often. "Check key" fills the lists with what your key can really use. */
+var PROVIDERS = {
+  gemini: {
+    label: "Gemini",
+    vision: true,
+    base: "https://generativelanguage.googleapis.com/v1beta",
+    defaultModel: "gemini-3.8-flash",
+    suggest: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+  },
+  groq: {
+    label: "Groq",
+    vision: false,
+    base: "https://api.groq.com/openai/v1",
+    defaultModel: "openai/gpt-oss-20b",
+    suggest: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
+  }
+};
+
+var TEMPLATES = [
+  {
+    id: "article", group: "Earn money", title: "Client article",
+    blurb: "Researcher, writer and editor for paid blog posts.",
+    job: "Write a 600 word blog post for a small online shop owner: how to choose a good water bottle. Clear headings, simple words, and a short call to action at the end.",
+    notes: "Client voice: friendly and simple. Reader: a busy shopper. Avoid hype words and long sentences.",
+    bots: [
+      { id: "article-researcher", name: "Researcher", final: false, prompt: "You prepare the material. List the reader's main question, 4 to 6 points the article must cover in a sensible order, and 2 examples or facts for each. You cannot browse the internet, so mark any fact you are not sure about with (check). Do not write the article." },
+      { id: "article-writer", name: "Writer", final: true, prompt: "You write the finished article from the Researcher's notes, in the voice described in the background notes. Use short paragraphs and clear headings. Apply every fix the Editor lists and send the whole improved article again. Output only the article." },
+      { id: "article-editor", name: "Editor", final: false, prompt: "You are the checker. Read the latest article against the job: is it the right length, clear, free of mistakes and hype, and does it end with a call to action? Give at most 4 fixes, each one short and specific. If nothing important is left to fix, approve it." }
+    ]
+  },
+  {
+    id: "shorts", group: "Earn money", title: "Video scripts",
+    blurb: "Hook, script and polish for Reels, Shorts and TikTok.",
+    job: "Write a 45 second vertical video script: three surprising facts about the ocean. Strong hook in the first 3 seconds, spoken style, and end with a question for the comments.",
+    notes: "Platform: YouTube Shorts and Reels. Voice: energetic and friendly. Language: English.",
+    bots: [
+      { id: "shorts-planner", name: "Idea planner", final: false, prompt: "You plan the video. Give the angle, the three beats (hook, middle, payoff) and the ending question for the comments. Keep it under 120 words. Do not write the script." },
+      { id: "shorts-writer", name: "Scriptwriter", final: true, prompt: "You write the spoken script, ready to read out loud: short lines, simple words, the hook in the first 3 seconds, and the ending the plan asks for. Show only what is said, one line per row, with a rough time at the start of each line. Apply every fix from the Hook doctor and send the whole script again." },
+      { id: "shorts-doctor", name: "Hook doctor", final: false, prompt: "You are the checker. Judge the latest script: is the first line a strong hook, is the pace quick, is the length right for the job, would people watch to the end? Give at most 3 fixes. If it is strong, approve it." }
+    ]
+  },
+  {
+    id: "social", group: "Earn money", title: "Social media pack",
+    blurb: "A week of captions, hashtags and photo ideas.",
+    job: "Create a week of Instagram posts (5 posts) for a small cold drinks shop. Each post: a caption of 30 to 50 words, 5 hashtags and one idea for the photo.",
+    notes: "Brand: a small, friendly cold drinks shop. Voice: playful but simple. Do not invent discounts or claims.",
+    bots: [
+      { id: "social-strategist", name: "Strategist", final: false, prompt: "You plan the week of posts: one theme, a different angle for each post, and the goal of each post (attract, build trust, or sell). Keep it short. Do not write the captions." },
+      { id: "social-writer", name: "Copywriter", final: true, prompt: "You write the posts from the plan, in the brand voice from the notes. For each post give the caption, the hashtags and a photo idea, exactly as the job asks. Apply every fix from the Reviewer and send the full set again." },
+      { id: "social-reviewer", name: "Reviewer", final: false, prompt: "You are the checker. Check the latest posts against the job: right count, right length, same voice in every post, no fake claims. Give at most 4 fixes. If it is ready to post, approve it." }
+    ]
+  },
+  {
+    id: "proposal", group: "Earn money", title: "Client proposal",
+    blurb: "A clear, polite proposal that is easy to say yes to.",
+    job: "Write a proposal to build a 5 page website for a small cafe. Include what I will deliver, a simple timeline of 2 weeks, a price range in yen, and a friendly closing.",
+    notes: "About me: a freelance front end developer who builds fast, mobile friendly websites with HTML, CSS and JavaScript. Tone: polite and clear.",
+    bots: [
+      { id: "proposal-analyst", name: "Analyst", final: false, prompt: "You read the job the way the client would. List what the client wants, what is still unclear (up to 3 questions to ask), and what the scope should include and leave out. Keep it short. Do not write the proposal." },
+      { id: "proposal-writer", name: "Proposal writer", final: true, prompt: "You write the proposal for the client: a friendly opening, what will be delivered, a simple timeline, the price, what is not included, and a clear next step. Be honest and specific, with no big promises. Apply every fix from the Reviewer and send the whole proposal again." },
+      { id: "proposal-reviewer", name: "Reviewer", final: false, prompt: "You are the checker. Read the latest proposal as the client would: is it clear, polite, honest and easy to say yes to? Look for vague promises, a missing price or timeline, and spelling mistakes. Give at most 4 fixes. If it is ready to send, approve it." }
+    ]
+  },
+  {
+    id: "listing", group: "Earn money", title: "Product listing",
+    blurb: "Attach a product photo. Get a title, bullets and a description.",
+    job: "Write an online shop listing for the product in the attached picture: a title under 70 characters, 5 bullet points and a short description of about 60 words. Describe only what can be seen in the picture or what I tell you.",
+    notes: "Shop: a small online shop. Language: English. Do not invent materials, sizes, brands or claims that are not visible in the picture or written here.",
+    bots: [
+      { id: "listing-analyst", name: "Photo analyst", final: false, prompt: "You look at the attached picture or pictures and the background notes. List what you can really see: the product type, colours, shape, visible text, parts and condition. Mark anything you cannot tell with (unknown). Do not write the listing." },
+      { id: "listing-writer", name: "Listing writer", final: true, prompt: "You write the shop listing from the Photo analyst's list and the notes: a title, bullet points and a short description, exactly as the job asks. Use only facts that were seen or given. Apply every fix from the Checker and send the whole listing again. Output only the listing." },
+      { id: "listing-checker", name: "Checker", final: false, prompt: "You are the checker. Compare the latest listing with the Photo analyst's list and the notes. Flag every claim that was not seen or given, and check the title length and the number of bullet points. Give at most 4 fixes. If the listing is accurate and well written, approve it." }
+    ]
+  },
+  {
+    id: "story", group: "Write", title: "Story and novel",
+    blurb: "Outline, draft and edit a chapter with a continuity check.",
+    job: "Write the opening chapter (about 700 words) of a mystery novel. End on a small cliffhanger.",
+    notes: "Setting: a snowed-in mountain village. Main character: Mira, the village postwoman, who finds letters that were never posted. Tone: quiet and mysterious. Past tense, third person.",
+    bots: [
+      { id: "story-outliner", name: "Outliner", final: false, prompt: "You plan the chapter: the goal of the scene, 5 to 7 beats in order, the feeling at the start and at the end, and the hook in the last line. Use the story notes for names, setting and tone. Keep it under 150 words. Do not write the chapter." },
+      { id: "story-writer", name: "Writer", final: true, prompt: "You write the chapter from the outline, in the style from the story notes. Show, do not tell. Use the senses and keep the dialogue natural. Match the length the job asks for. Apply every fix from the Editor and send the whole chapter again. Output only the story text." },
+      { id: "story-editor", name: "Editor", final: false, prompt: "You are the editor and checker. Check the latest chapter for continuity (names, ages, places, timeline), pacing, repeated words and weak sentences. Give at most 4 fixes, each short and specific. If it is ready, approve it." }
+    ]
+  },
+  {
+    id: "content", group: "Write", title: "Short post",
+    blurb: "Planner, writer and reviewer for any short text.",
+    job: "Write a short post for beginners (about 120 words) on why JavaScript is a good first programming language. Friendly tone, one clear call to action at the end.",
+    notes: "Audience: complete beginners. Avoid jargon.",
+    bots: [
+      { id: "content-planner", name: "Planner", final: false, prompt: "You plan the work. Read the job and write a short outline: the goal, the audience, 3 to 5 points to cover, and the tone. Do not write the post itself. In later rounds, change the outline only if the Reviewer says the plan was the problem. Otherwise reply with one line: Plan stays." },
+      { id: "content-writer", name: "Writer", final: true, prompt: "You write the finished text, ready to publish, following the Planner's outline. If the Reviewer listed fixes, apply every one and send the whole improved text again, not just the changes. Output only the text." },
+      { id: "content-reviewer", name: "Reviewer", final: false, prompt: "You check the Writer's latest text against the job and the outline: clarity, length, tone and mistakes. Give at most 3 fixes, each one short and specific. If nothing important is left to fix, approve it." }
+    ]
+  },
+  {
+    id: "study", group: "Learn and build", title: "JLPT study",
+    blurb: "Teacher, quiz maker and proofreader for Japanese grammar.",
+    job: "Teach me the grammar point ～ものの for JLPT N2. Give the meaning, how to build it, 3 example sentences with English translations, and a short quiz.",
+    notes: "Level: JLPT N2. Explain in simple English.",
+    bots: [
+      { id: "study-teacher", name: "Teacher", final: false, prompt: "You are a Japanese teacher for JLPT students. Explain the grammar point in simple English: the meaning, how to form it, when it is used, and one common mistake. Give 3 natural example sentences in Japanese with English translations." },
+      { id: "study-quiz", name: "Quiz maker", final: true, prompt: "You write the final study sheet. Start with the Teacher's lesson, tidied up, keeping the examples. Then add a 4-question quiz with the answers listed at the end. If the Checker found errors, fix every one and send the whole sheet again." },
+      { id: "study-checker", name: "Checker", final: false, prompt: "You are a careful Japanese proofreader. Check the study sheet for wrong grammar, unnatural sentences, wrong translations and wrong quiz answers. List at most 4 problems, each one short. If the sheet is accurate, approve it." }
+    ]
+  },
+  {
+    id: "web", group: "Learn and build", title: "Website",
+    blurb: "Page planner, coder and tester for a one page site.",
+    job: "Build a one-page website for a small neighbourhood cold drinks shop. One HTML file with inline CSS, mobile friendly, with a menu section and an opening hours section.",
+    notes: "Style: clean, friendly, mobile first.",
+    bots: [
+      { id: "web-planner", name: "Page planner", final: false, prompt: "You plan the page. List the sections in order, the colours and fonts to use, and what each section must say. Keep it under 150 words. Do not write code." },
+      { id: "web-coder", name: "Coder", final: true, prompt: "You write the whole website as one HTML file with inline CSS, mobile friendly, following the Page planner. If the Tester listed problems, fix every one and send the full file again. Output only the code, with no explanation." },
+      { id: "web-tester", name: "Tester", final: false, prompt: "You review the Coder's latest code like a careful tester: broken HTML, sections missing from the plan, text that is hard to read, layout problems on a phone. List at most 4 problems, each one short. If the page is good, approve it." }
+    ]
+  },
+  {
+    id: "any", group: "Any job", title: "Any job",
+    blurb: "A simple worker and checker. Add bots from the bench, or let the Team Builder design the team.",
+    job: "",
+    notes: "",
+    bots: [
+      { id: "any-worker", name: "Worker", final: true, prompt: "You do the job described by the human. Think about what a very good result looks like, then write it in full. If the Checker lists fixes, apply every one and send the whole improved result again. Output only the result." },
+      { id: "any-checker", name: "Checker", final: false, prompt: "You check the latest result against the job and the background notes. Look for what is missing, unclear or wrong. Give at most 4 fixes, each short and specific. If nothing important is left, approve it." }
+    ]
+  }
+];
+
+var BENCH = [
+  { id: "bench-researcher", group: "Research and strategy", name: "Researcher", blurb: "Finds angles, facts and examples. Marks facts to check.", prompt: "You gather the material for the job: key facts, useful examples, common questions, and angles that are not obvious. You cannot browse the internet, so use only what you know and mark any fact you are not sure about with (check). Give a short list, not an essay." },
+  { id: "bench-strategist", group: "Research and strategy", name: "Strategist", blurb: "Decides the audience, the main message and the format.", prompt: "You decide the plan: who this is for, what they want, the single main message, and the best format. Give a short plan the next bot can follow. Do not write the final text." },
+  { id: "bench-factchecker", group: "Research and strategy", name: "Fact checker", checker: true, blurb: "Flags risky claims, numbers and promises. Can act as the checker.", prompt: "You are the checker. Look through the latest text for claims that may be wrong or unproven: numbers, dates, names, promises. List each risky claim and how to fix or soften it. You cannot browse, so say when a human must check something. If nothing is risky, approve it." },
+  { id: "bench-hook", group: "Writing and sales", name: "Hook writer", blurb: "Five strong openings for a post, video or email.", prompt: "You write openings that make people keep reading or watching. Give 5 different hooks for the job, each under 15 words, and mark the strongest one. Do not write the whole piece." },
+  { id: "bench-sales", group: "Writing and sales", name: "Sales copywriter", blurb: "Honest copy that leads with the benefit.", prompt: "You write clear, honest copy that helps people decide: the benefit first, then proof, then one call to action. No fake claims, no hype words, no made-up numbers." },
+  { id: "bench-seo", group: "Writing and sales", name: "SEO helper", blurb: "Title, meta description, headings and keywords.", prompt: "You improve the text for search: a clear title under 60 characters, a meta description under 155 characters, helpful headings and natural keywords. You have no keyword data, so say these are suggestions." },
+  { id: "bench-editor", group: "Writing and sales", name: "Line editor", blurb: "Cuts filler, fixes grammar, keeps the author's voice.", prompt: "You edit the latest text: cut filler, fix grammar, make sentences shorter, and keep the author's voice. Send back the full improved text." },
+  { id: "bench-outreach", group: "Writing and sales", name: "Outreach writer", blurb: "Short, polite messages to clients and customers.", prompt: "You write short, polite messages to clients or customers: who you are, how you can help them, one proof, and one clear question. Keep each message under 100 words." },
+  { id: "bench-character", group: "Story", name: "Character designer", blurb: "Short character cards: look, want, fear, voice.", prompt: "You create and keep track of characters: name, age, look, what they want, what they fear, and how they speak. Give short character cards the Writer can use." },
+  { id: "bench-world", group: "Story", name: "World builder", blurb: "Places, rules and details that make a setting real.", prompt: "You design the setting: places, rules, history, sounds and smells that make the world feel real. Keep it short and useful for the scene." },
+  { id: "bench-twist", group: "Story", name: "Plot twist designer", blurb: "Three fair twists and which clue to plant early.", prompt: "You suggest 3 surprising but fair plot twists that fit the story so far, and say which clue to plant earlier. Do not write the scene." },
+  { id: "bench-dialogue", group: "Story", name: "Dialogue polisher", blurb: "Gives each character a different voice.", prompt: "You improve the dialogue in the latest text so each character sounds different, lines are short and the subtext is clear. Send back the full improved text." },
+  { id: "bench-continuity", group: "Story", name: "Continuity keeper", checker: true, blurb: "Checks names, ages, places and timeline. Can act as the checker.", prompt: "You are the checker. Check the story for continuity errors: names, ages, timeline, places, and what each character knows. List each problem. If there are none, approve it." },
+  { id: "bench-translator", group: "Language", name: "Translator", blurb: "Natural translation between Nepali, Hindi, Japanese and English.", prompt: "You translate the latest text into the language the job asks for (for example Nepali, Hindi, Japanese or English). Keep the meaning and the tone. Sound natural, not word for word." },
+  { id: "bench-tutor", group: "Learning", name: "Tutor", blurb: "Explains a topic step by step with one example.", prompt: "You explain the topic step by step in simple words, with one clear example and one short practice question." },
+  { id: "bench-quiz", group: "Learning", name: "Quiz maker", blurb: "Questions with an answer key.", prompt: "You write a short quiz on the topic: 5 questions that get slowly harder, then an answer key with one sentence of explanation for each." }
+];
+
+var state = null;
+var msgNodes = new Map();
+var running = false;
+var stopFlag = false;
+var ctrl = null;
+var toastTimer = null;
+
+function $(id) { return document.getElementById(id); }
+function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+function rid() { return "b" + Math.random().toString(36).slice(2, 8); }
+function isLocked() { return state.run.status === "running"; }
+
+function el(tag, props) {
+  var n = document.createElement(tag);
+  if (props) {
+    Object.keys(props).forEach(function (k) {
+      var v = props[k];
+      if (v === false || v == null) return;
+      if (k === "class") n.className = v;
+      else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v);
+      else if (v === true) n.setAttribute(k, "");
+      else n.setAttribute(k, v);
+    });
+  }
+  for (var i = 2; i < arguments.length; i++) {
+    var kid = arguments[i];
+    if (kid == null || kid === false) continue;
+    n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.hidden = true; }, 3200);
+}
+
+function tplById(id) { return TEMPLATES.filter(function (t) { return t.id === id; })[0]; }
+
+function botFromSpec(b, i, provider, model) {
+  return { id: b.id, name: b.name, prompt: b.prompt, final: !!b.final, c: (i % 6) + 1, provider: provider, model: model };
+}
+
+function defaults() {
+  var t = tplById("article");
+  return {
+    tab: "job",
+    presetId: t.id,
+    bots: t.bots.map(function (b, i) { return botFromSpec(b, i, "gemini", PROVIDERS.gemini.defaultModel); }),
+    task: t.job,
+    notes: t.notes,
+    rounds: 2,
+    auto: true,
+    images: [],
+    keys: { gemini: "", groq: "" },
+    remember: true,
+    bench: [],
+    results: [],
+    messages: [],
+    run: { status: "idle", round: 0, total: 0, note: "", feedback: false }
+  };
+}
+
+function cleanBots(list) {
+  var out = [];
+  var used = {};
+  (Array.isArray(list) ? list : []).slice(0, MAX_BOTS).forEach(function (b, i) {
+    if (!b || typeof b !== "object") return;
+    var id = typeof b.id === "string" && b.id ? b.id : rid();
+    if (used[id]) id = id + "-" + i;
+    used[id] = true;
+    var c = parseInt(b.c, 10);
+    var provider = PROVIDERS[b.provider] ? b.provider : "gemini";
+    out.push({
+      id: id,
+      name: String(b.name == null ? "" : b.name).slice(0, 24),
+      prompt: String(b.prompt == null ? "" : b.prompt).slice(0, 2000),
+      final: !!b.final,
+      c: c >= 1 && c <= 6 ? c : (i % 6) + 1,
+      provider: provider,
+      model: String(b.model || PROVIDERS[provider].defaultModel).slice(0, 80)
+    });
+  });
+  return out;
+}
+
+function readStore(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+}
+function writeStore(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage may be blocked */ }
+}
+
+function saveConfig() {
+  writeStore(CONFIG_KEY, { presetId: state.presetId, bots: state.bots, task: state.task, notes: state.notes, rounds: state.rounds, auto: state.auto });
+}
+function saveKeys() {
+  try {
+    if (state.remember) localStorage.setItem(KEYS_KEY, JSON.stringify({ keys: state.keys }));
+    else localStorage.removeItem(KEYS_KEY);
+  } catch (e) { /* storage may be blocked */ }
+}
+function saveBench() { writeStore(BENCH_KEY, state.bench); }
+function saveResults() { writeStore(RESULTS_KEY, state.results); }
+
+function displayName(b, i) { return (b && String(b.name).trim()) || ("Bot " + (i + 1)); }
+
+function nextColor() {
+  var used = {};
+  state.bots.forEach(function (b) { used[b.c] = true; });
+  for (var c = 1; c <= 6; c++) if (!used[c]) return c;
+  return (state.bots.length % 6) + 1;
+}
+
+function teamTitle() {
+  var t = tplById(state.presetId);
+  return t ? t.title : "Custom team";
+}
+
+function markCustom() {
+  if (state.presetId !== "custom") {
+    state.presetId = "custom";
+    renderTemplates();
+    renderSummary();
+  }
+}
+
+/* ---------- tabs ---------- */
+
+function setTab(name, focusSel) {
+  if (TABS.indexOf(name) < 0) return;
+  state.tab = name;
+  renderTabs();
+  if (focusSel) { var f = document.querySelector(focusSel); if (f) f.focus(); }
+}
+
+function renderTabs() {
+  var counts = { job: "", team: state.bots.length, bench: benchAll().length, saved: state.results.length || "", keys: "" };
+  TABS.forEach(function (t) {
+    var b = $("tab-" + t);
+    var on = state.tab === t;
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+    $("panel-" + t).hidden = !on;
+    b.querySelector(".cnt").textContent = counts[t] === "" ? "" : String(counts[t]);
+    if (on) { try { b.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) { /* ignore */ } }
+  });
+}
+
+function onTabKey(e) {
+  var i = TABS.indexOf(state.tab);
+  if (e.key === "ArrowRight") i = (i + 1) % TABS.length;
+  else if (e.key === "ArrowLeft") i = (i + TABS.length - 1) % TABS.length;
+  else if (e.key === "Home") i = 0;
+  else if (e.key === "End") i = TABS.length - 1;
+  else return;
+  e.preventDefault();
+  setTab(TABS[i]);
+  $("tab-" + TABS[i]).focus();
+}
+
+/* ---------- top bar ---------- */
+
+function renderPills() {
+  Object.keys(PROVIDERS).forEach(function (p) {
+    var b = $("pill-" + p);
+    var has = !!state.keys[p];
+    b.classList.toggle("on", has);
+    b.querySelector(".t").textContent = PROVIDERS[p].label + (has ? " key set" : " no key");
+    b.setAttribute("aria-label", PROVIDERS[p].label + (has ? " key is set. Open the Keys tab." : " has no key. Open the Keys tab."));
+  });
+}
+
+function renderSummary() {
+  var provs = {};
+  state.bots.forEach(function (b) { provs[PROVIDERS[b.provider].label] = 1; });
+  var n = state.bots.length;
+  $("summary").textContent = teamTitle() + " \u00b7 " + n + (n === 1 ? " bot" : " bots") + " \u00b7 " + Object.keys(provs).join(" + ");
+  renderAuto();
+  renderPicHint();
+}
+
+function renderAuto() {
+  $("auto").checked = state.auto;
+  var hint = $("auto-hint");
+  var first = state.bots[0];
+  if (!first) { hint.textContent = ""; return; }
+  if (!state.auto) { hint.textContent = "Off. A busy model is tried up to 4 times, then the team stops and you can press Continue."; return; }
+  var names = buildPlan(first).filter(function (s) { return s.backup; }).map(function (s) { return s.model; });
+  var text = "A busy model gets a short wait and a few retries first. If it stays busy, the team tries these backups in order: " + (names.length ? names.join(", ") : "none until you add a key") + ".";
+  var missing = Object.keys(PROVIDERS).filter(function (p) { return !state.keys[p]; });
+  if (missing.length && missing.length < Object.keys(PROVIDERS).length) text += " Tip: add a free " + PROVIDERS[missing[0]].label + " key in the Keys tab, so a second company can answer when the first one is busy.";
+  hint.textContent = text;
+}
+
+function renderCost() {
+  var counts = {};
+  state.bots.forEach(function (b) { counts[b.model] = (counts[b.model] || 0) + state.rounds; });
+  var parts = Object.keys(counts).map(function (m) { return m + " x " + counts[m]; });
+  var oneRound = state.bots.length;
+  $("cost").textContent = "Most this run can use: " + parts.join(", ") + " requests. Fewer if the last bot approves early. Each later change request uses " + oneRound + ". Free plans have daily limits.";
+}
+
+function applyLock() {
+  var lock = isLocked();
+  ["job-text", "notes-text", "rounds", "add-bot", "open-bench", "all-gemini", "all-groq", "auto", "pic-add", "build-team", "bench-save", "fb-send", "fb-text"].forEach(function (id) { $(id).disabled = lock; });
+  if (!lock) $("add-bot").disabled = state.bots.length >= MAX_BOTS;
+  $("start").hidden = lock;
+  $("stop").hidden = !lock;
+  $("stop").disabled = false;
+  renderTemplates();
+  renderTeam();
+  renderBench();
+  renderResults();
+  renderPics();
+}
+
+/* ---------- templates ---------- */
+
+function renderTemplates() {
+  var wrap = $("templates");
+  var lock = isLocked();
+  wrap.textContent = "";
+  wrap.append(el("p", { class: "label" }, "Start from a team"));
+  GROUPS.forEach(function (g) {
+    var list = TEMPLATES.filter(function (t) { return t.group === g; });
+    if (!list.length) return;
+    wrap.append(el("p", { class: "grp" }, g));
+    var grid = el("div", { class: "tpl-grid" });
+    list.forEach(function (t) {
+      grid.append(el("button", {
+        type: "button", class: "tpl", id: "tpl-" + t.id,
+        "aria-pressed": state.presetId === t.id ? "true" : "false",
+        disabled: lock,
+        onclick: function () { loadTemplate(t.id); }
+      }, el("b", null, t.title), el("span", null, t.blurb), el("small", null, t.bots.length + " bots")));
+    });
+    wrap.append(grid);
+  });
+}
+
+function loadTemplate(id) {
+  var t = tplById(id);
+  if (!t || running) return;
+  var taskIsExample = !state.task.trim() || TEMPLATES.some(function (x) { return x.job === state.task; });
+  var notesIsExample = !state.notes.trim() || TEMPLATES.some(function (x) { return x.notes === state.notes; });
+  var provider = state.bots[0] ? state.bots[0].provider : "gemini";
+  state.presetId = t.id;
+  state.bots = t.bots.map(function (b, i) { return botFromSpec(b, i, provider, PROVIDERS[provider].defaultModel); });
+  if (taskIsExample) state.task = t.job;
+  if (notesIsExample) state.notes = t.notes;
+  resetRun();
+  saveConfig();
+  renderAll();
+  toast("Loaded " + t.title + ". Check the job, then press Start the team.");
+}
+
+function resetRun() {
+  state.messages = [];
+  state.run = { status: "idle", round: 0, total: 0, note: "", feedback: false };
+  msgNodes.clear();
+}
+
+/* ---------- team ---------- */
+
+function renderTeam() {
+  var wrap = $("bots");
+  var lock = isLocked();
+  wrap.textContent = "";
+  state.bots.forEach(function (b, i) {
+    var last = state.bots.length > 1 && i === state.bots.length - 1;
+    var card = el("div", { class: "bot" });
+    card.style.setProperty("--bc", "var(--b" + b.c + ")");
+
+    var name = el("input", {
+      class: "nm", id: "name-" + b.id, type: "text", value: b.name, maxlength: "24",
+      "aria-label": "Name of bot " + (i + 1), placeholder: "Bot " + (i + 1), disabled: lock,
+      oninput: function (e) { b.name = e.target.value; markCustom(); renderRelay(); saveConfig(); }
+    });
+    var up = el("button", { class: "icon-btn", id: "up-" + b.id, type: "button", "aria-label": "Move " + displayName(b, i) + " earlier", disabled: lock || i === 0, onclick: function () { move(i, -1, "#up-" + b.id); } }, "\u2191");
+    var down = el("button", { class: "icon-btn", id: "down-" + b.id, type: "button", "aria-label": "Move " + displayName(b, i) + " later", disabled: lock || i === state.bots.length - 1, onclick: function () { move(i, 1, "#down-" + b.id); } }, "\u2193");
+    var del = el("button", { class: "icon-btn", id: "del-" + b.id, type: "button", "aria-label": "Remove " + displayName(b, i), disabled: lock || state.bots.length <= 1, onclick: function () { removeBot(i); } }, "\u2715");
+    card.append(el("div", { class: "bot-top" }, el("span", { class: "idx" }, String(i + 1)), name, last ? el("span", { class: "tag" }, "checker") : null, up, down, del));
+
+    var prov = el("select", {
+      class: "field", id: "prov-" + b.id, "aria-label": "Service for " + displayName(b, i), disabled: lock,
+      onchange: function (e) {
+        b.provider = e.target.value;
+        b.model = PROVIDERS[b.provider].defaultModel;
+        markCustom(); saveConfig(); renderTeam(); renderRelay(); renderCost(); renderSummary();
+        var f = $("prov-" + b.id); if (f) f.focus();
+      }
+    }, el("option", { value: "gemini" }, "Gemini"), el("option", { value: "groq" }, "Groq"));
+    prov.value = b.provider;
+    var model = el("input", {
+      class: "field", id: "model-" + b.id, type: "text", list: "models-" + b.provider, value: b.model, maxlength: "80",
+      autocomplete: "off", spellcheck: "false", "aria-label": "Model for " + displayName(b, i), disabled: lock,
+      oninput: function (e) { b.model = e.target.value.trim(); markCustom(); saveConfig(); renderCost(); }
+    });
+    card.append(el("div", { class: "model-row" }, prov, model));
+
+    card.append(el("textarea", {
+      class: "field", id: "prompt-" + b.id, rows: "4", maxlength: "2000", disabled: lock,
+      "aria-label": "Role instructions for " + displayName(b, i),
+      placeholder: "What is this bot's job? Say what it reads, what it writes, and when it should stop.",
+      oninput: function (e) { b.prompt = e.target.value; markCustom(); saveConfig(); }
+    }, b.prompt));
+
+    card.append(el("div", { class: "bot-foot" },
+      el("label", { class: "chk", for: "final-" + b.id },
+        el("input", { type: "checkbox", id: "final-" + b.id, checked: b.final, disabled: lock, onchange: function (e) { b.final = e.target.checked; markCustom(); renderFinal(); saveConfig(); } }),
+        "Its reply can be the final result"),
+      el("button", { class: "btn small", id: "save-" + b.id, type: "button", onclick: function () { saveToBench(b, i); } }, "Save to bench")));
+    wrap.append(card);
+  });
+  $("add-bot").disabled = lock || state.bots.length >= MAX_BOTS;
+}
+
+function move(i, dir, focusSel) {
+  var j = i + dir;
+  if (j < 0 || j >= state.bots.length || running) return;
+  var t = state.bots[i]; state.bots[i] = state.bots[j]; state.bots[j] = t;
+  markCustom(); saveConfig(); renderTeam(); renderRelay();
+  if (focusSel) { var f = $("bots").querySelector(focusSel); if (f && !f.disabled) f.focus(); }
+}
+
+function removeBot(i) {
+  if (state.bots.length <= 1 || running) return;
+  state.bots.splice(i, 1);
+  markCustom(); saveConfig(); renderTeam(); renderRelay(); renderCost(); renderSummary(); renderLog(); renderTabs();
+}
+
+function addBlankBot() {
+  if (state.bots.length >= MAX_BOTS || running) return;
+  var last = state.bots[state.bots.length - 1];
+  var provider = last ? last.provider : "gemini";
+  var b = { id: rid(), name: "Bot " + (state.bots.length + 1), prompt: "", final: false, c: nextColor(), provider: provider, model: PROVIDERS[provider].defaultModel };
+  state.bots.push(b);
+  markCustom(); saveConfig(); renderTeam(); renderRelay(); renderCost(); renderSummary(); renderTabs();
+  var f = $("name-" + b.id);
+  if (f) { f.focus(); f.select(); }
+}
+
+function setAll(p) {
+  if (running) return;
+  state.bots.forEach(function (b) { b.provider = p; b.model = PROVIDERS[p].defaultModel; });
+  markCustom(); saveConfig(); renderTeam(); renderRelay(); renderCost(); renderSummary();
+  toast("Every bot now uses " + PROVIDERS[p].label + ".");
+}
+
+/* ---------- bench ---------- */
+
+function benchAll() {
+  var mine = state.bench.map(function (b) { return Object.assign({}, b, { custom: true, group: "Your reserve bots" }); });
+  return mine.concat(BENCH);
+}
+
+function renderBench() {
+  var wrap = $("bench-list");
+  var lock = isLocked();
+  wrap.textContent = "";
+  var items = benchAll();
+  var groups = [];
+  items.forEach(function (b) { if (groups.indexOf(b.group) < 0) groups.push(b.group); });
+  groups.forEach(function (g) {
+    wrap.append(el("p", { class: "grp" }, g));
+    items.filter(function (b) { return b.group === g; }).forEach(function (b) {
+      var blurb = b.blurb || (b.prompt.length > 110 ? b.prompt.slice(0, 110) + "..." : b.prompt);
+      var acts = el("div", { class: "bench-act" },
+        el("button", { class: "btn small", type: "button", disabled: lock || state.bots.length >= MAX_BOTS, "aria-label": "Add " + b.name + " to the team", onclick: function () { addFromBench(b); } }, "Add"));
+      if (b.custom) acts.append(el("button", { class: "icon-btn", type: "button", "aria-label": "Delete " + b.name + " from the bench", onclick: function () { deleteFromBench(b.id); } }, "\u2715"));
+      wrap.append(el("div", { class: "bench-item" }, el("div", { class: "txt" }, el("b", null, b.name), el("span", null, blurb)), acts));
+    });
+  });
+}
+
+function addFromBench(entry) {
+  if (isLocked()) return;
+  if (state.bots.length >= MAX_BOTS) { toast("The team is full. Remove a bot first."); return; }
+  var last = state.bots[state.bots.length - 1];
+  var provider = last ? last.provider : "gemini";
+  var b = { id: rid(), name: entry.name.slice(0, 24), prompt: entry.prompt, final: false, c: nextColor(), provider: provider, model: last ? last.model : PROVIDERS[provider].defaultModel };
+  var atEnd = !!entry.checker || state.bots.length < 2;
+  if (atEnd) state.bots.push(b); else state.bots.splice(state.bots.length - 1, 0, b);
+  markCustom(); saveConfig();
+  renderTeam(); renderRelay(); renderCost(); renderSummary(); renderTabs(); renderLog();
+  toast(atEnd && state.bots.length > 1 ? entry.name + " joined as the last bot, the new checker." : entry.name + " joined the team. The checker stays last.");
+}
+
+function saveToBench(b, i) {
+  var name = displayName(b, i).slice(0, 24);
+  var prompt = b.prompt.trim();
+  if (!prompt) { toast("Write this bot's job first, then save it."); return; }
+  var existing = state.bench.filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0];
+  if (existing) existing.prompt = prompt;
+  else state.bench.unshift({ id: "c-" + rid(), name: name, prompt: prompt });
+  saveBench(); renderBench(); renderTabs();
+  toast("Saved " + name + " to the bench.");
+}
+
+function saveNewBench() {
+  var name = $("bench-name").value.trim();
+  var prompt = $("bench-prompt").value.trim();
+  if (!name || !prompt) { toast("Give the bot a name and a job."); return; }
+  saveToBench({ name: name, prompt: prompt }, 0);
+  $("bench-name").value = "";
+  $("bench-prompt").value = "";
+}
+
+function deleteFromBench(id) {
+  state.bench = state.bench.filter(function (b) { return b.id !== id; });
+  saveBench(); renderBench(); renderTabs();
+}
+
+/* ---------- pictures ---------- */
+
+function readAsDataURL(file) {
+  return new Promise(function (resolve, reject) {
+    var r = new FileReader();
+    r.onload = function () { resolve(String(r.result)); };
+    r.onerror = function () { reject(r.error || new Error("read failed")); };
+    r.readAsDataURL(file);
+  });
+}
+
+/* Pictures are shrunk to 1280 pixels and saved as JPEG, so a request stays small and fast. */
+async function prepareImage(file) {
+  var url = await readAsDataURL(file);
+  var raw = { name: file.name || "picture", mime: file.type || "image/jpeg", url: url, data: url.split(",")[1] || "" };
+  var okType = /^image\/(jpeg|png|webp)$/.test(raw.mime);
+  if (typeof createImageBitmap !== "function") { if (!okType || file.size > 4000000) throw new Error("cannot open"); return raw; }
+  var bmp;
+  try { bmp = await createImageBitmap(file); } catch (e) { if (okType && file.size <= 4000000) return raw; throw e; }
+  var scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  var w = Math.max(1, Math.round(bmp.width * scale));
+  var h = Math.max(1, Math.round(bmp.height * scale));
+  var c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  var ctx = c.getContext && c.getContext("2d");
+  if (!ctx) { if (bmp.close) bmp.close(); if (!okType || file.size > 4000000) throw new Error("cannot open"); return raw; }
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bmp, 0, 0, w, h);
+  if (bmp.close) bmp.close();
+  var out = c.toDataURL("image/jpeg", 0.85);
+  return { name: raw.name, mime: "image/jpeg", url: out, data: out.split(",")[1] };
+}
+
+async function addPictures(fileList) {
+  if (isLocked()) return;
+  var files = Array.prototype.slice.call(fileList || []).filter(function (f) { return /^image\//.test(f.type); });
+  if (!files.length) { toast("Choose a picture file, like JPG or PNG."); return; }
+  var room = 3 - state.images.length;
+  if (room <= 0) { toast("Three pictures is the most. Remove one first."); return; }
+  if (files.length > room) toast("Only " + room + (room === 1 ? " more picture fits" : " more pictures fit") + ". The rest were skipped.");
+  for (var i = 0; i < Math.min(room, files.length); i++) {
+    try { state.images.push(await prepareImage(files[i])); }
+    catch (e) { toast("This picture could not be opened: " + files[i].name + ". Try a JPG or PNG."); }
+  }
+  renderPics();
+}
+
+function renderPics() {
+  var wrap = $("pics");
+  var lock = isLocked();
+  wrap.textContent = "";
+  state.images.forEach(function (im, i) {
+    wrap.append(el("div", { class: "pic" },
+      el("img", { src: im.url, alt: "Picture " + (i + 1) + ": " + im.name }),
+      el("button", { class: "icon-btn", type: "button", disabled: lock, "aria-label": "Remove picture " + (i + 1), onclick: function () { state.images.splice(i, 1); renderPics(); } }, "\u2715")));
+  });
+  $("pic-add").disabled = lock || state.images.length >= 3;
+  renderPicHint();
+}
+
+function renderPicHint() {
+  var blind = [];
+  state.bots.forEach(function (b, i) { if (!PROVIDERS[b.provider].vision) blind.push(displayName(b, i)); });
+  var t = "Add a product photo, a screenshot or a poster. Gemini bots can look at it. Pictures are not kept after you close the page.";
+  if (state.images.length && blind.length) t = blind.join(", ") + (blind.length === 1 ? " is" : " are") + " on Groq and cannot see pictures. Set " + (blind.length === 1 ? "it" : "them") + " to Gemini in the Team tab.";
+  else if (state.images.length) t = "Every Gemini bot gets these pictures with each request.";
+  $("pic-hint").textContent = t;
+}
+
+/* ---------- saved results ---------- */
+
+function slug(s) {
+  return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "result";
+}
+function stamp(at) {
+  var d = new Date(at);
+  var p = function (n) { return (n < 10 ? "0" : "") + n; };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+}
+function wordCount(t) { var m = String(t).trim().match(/\S+/g); return m ? m.length : 0; }
+
+function fileFor(job, text, at) {
+  var html = /^\s*(```(?:html)?\s*)?<(!doctype html|html)/i.test(text);
+  var body = html ? text.replace(/^\s*```(?:html)?\s*/i, "").replace(/\s*```\s*$/, "") : text;
+  return { name: "bot-team-" + slug(job) + "-" + stamp(at) + "." + (html ? "html" : "txt"), body: body, mime: html ? "text/html;charset=utf-8" : "text/plain;charset=utf-8" };
+}
+
+function downloadFile(f) {
+  try {
+    var blob = new Blob([f.body], { type: f.mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = f.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  } catch (e) { toast("Download is blocked here. Use Copy instead."); }
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("Copied."); }
+  catch (e) { toast("Copy is blocked here. Select the text and copy it yourself."); }
+}
+
+function saveResult(m, revised) {
+  var rec = { id: "r" + Date.now().toString(36) + rid(), at: Date.now(), job: state.task.trim().slice(0, 300), team: teamTitle() + (revised ? " (changed)" : ""), by: m.name, model: m.model, text: m.text.slice(0, 30000) };
+  state.results.unshift(rec);
+  state.results = state.results.slice(0, 30);
+  saveResults(); renderResults(); renderTabs();
+}
+
+function renderResults() {
+  var wrap = $("saved-list");
+  wrap.textContent = "";
+  if (!state.results.length) { wrap.append(el("p", { class: "empty" }, "Nothing saved yet. When a team finishes, its final result is saved here automatically.")); return; }
+  state.results.forEach(function (r) {
+    var pre = el("pre", { hidden: true }, r.text);
+    var view = el("button", { class: "btn small", type: "button", "aria-expanded": "false", onclick: function () {
+      pre.hidden = !pre.hidden;
+      view.setAttribute("aria-expanded", pre.hidden ? "false" : "true");
+      view.textContent = pre.hidden ? "View" : "Hide";
+    } }, "View");
+    wrap.append(el("article", { class: "res" },
+      el("div", { class: "res-head" }, el("b", null, r.job.length > 80 ? r.job.slice(0, 80) + "..." : r.job), el("span", { class: "meta" }, new Date(r.at).toLocaleString())),
+      el("span", { class: "meta" }, r.team + " \u00b7 " + wordCount(r.text) + " words \u00b7 by " + r.by + (r.model ? " on " + r.model : "")),
+      el("div", { class: "res-act" }, view,
+        el("button", { class: "btn small", type: "button", onclick: function () { copyText(r.text); } }, "Copy"),
+        el("button", { class: "btn small", type: "button", onclick: function () { downloadFile(fileFor(r.job, r.text, r.at)); } }, "Download"),
+        el("button", { class: "btn small", type: "button", onclick: function () { state.results = state.results.filter(function (x) { return x.id !== r.id; }); saveResults(); renderResults(); renderTabs(); } }, "Delete")),
+      pre));
+  });
+}
+
+/* ---------- connections ---------- */
+
+var modelLists = { gemini: [], groq: [] };
+
+function fillModelLists() {
+  Object.keys(PROVIDERS).forEach(function (p) {
+    var dl = $("models-" + p);
+    var seen = {};
+    dl.textContent = "";
+    PROVIDERS[p].suggest.concat(modelLists[p]).forEach(function (m) {
+      if (seen[m]) return;
+      seen[m] = true;
+      dl.append(el("option", { value: m }));
+    });
+  });
+}
+
+async function checkKey(p) {
+  var status = $("status-" + p);
+  var key = state.keys[p];
+  if (!key) { status.className = "hint bad"; status.textContent = "Paste a key first."; return; }
+  status.className = "hint";
+  status.textContent = "Checking...";
+  try {
+    var cfg = PROVIDERS[p];
+    var resp;
+    try {
+      if (p === "groq") resp = await fetch(cfg.base + "/models", { headers: { Authorization: "Bearer " + key } });
+      else resp = await fetch(cfg.base + "/models?pageSize=200", { headers: { "x-goog-api-key": key } });
+    } catch (fe) { throw await networkError(p); }
+    if (!resp.ok) throw await httpError(resp, p, "");
+    var j = await resp.json();
+    var ids = p === "groq"
+      ? (j.data || []).map(function (m) { return m.id; })
+      : (j.models || []).filter(function (m) { return (m.supportedGenerationMethods || []).indexOf("generateContent") >= 0; }).map(function (m) { return String(m.name).replace(/^models\//, ""); });
+    ids = ids.filter(function (id) { return !/whisper|tts|orpheus|guard|embed|image|imagen|live|audio|veo|aqa|robotics|computer-use|translate|omni/i.test(id); }).sort();
+    modelLists[p] = ids;
+    fillModelLists();
+    status.className = "hint ok";
+    status.textContent = "Key works. " + ids.length + (ids.length === 1 ? " model" : " models") + " can be chosen in the model boxes of the Team tab.";
+  } catch (err) {
+    status.className = "hint bad";
+    status.textContent = explain(err, { provider: p, model: "", name: PROVIDERS[p].label });
+  }
+}
+
+/* ---------- talking to the models ---------- */
+
+function abortErr() { var e = new Error("aborted"); e.name = "AbortError"; return e; }
+
+function sleepAbortable(ms, signal) {
+  return new Promise(function (resolve, reject) {
+    if (signal.aborted) { reject(abortErr()); return; }
+    var t;
+    var onAbort = function () { clearTimeout(t); reject(abortErr()); };
+    t = setTimeout(function () { signal.removeEventListener("abort", onAbort); resolve(); }, Math.max(0, ms));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function httpError(resp, provider, model) {
+  var raw = "";
+  try { raw = await resp.text(); } catch (e) { /* ignore */ }
+  var msg = raw.slice(0, 300);
+  try {
+    var j = JSON.parse(raw);
+    var e0 = Array.isArray(j) ? (j[0] && j[0].error) : j.error;
+    if (e0 && e0.message) msg = e0.message;
+  } catch (e) { /* not JSON */ }
+  var err = new Error(msg);
+  err.status = resp.status;
+  err.provider = provider;
+  err.model = model;
+  var ra = resp.headers && resp.headers.get && resp.headers.get("retry-after");
+  if (ra && !isNaN(parseFloat(ra))) err.retryAfter = parseFloat(ra);
+  else {
+    var m = /(?:retry|try again) in ([\d.]+)\s?(ms|s)\b/i.exec(raw);
+    if (m) err.retryAfter = m[2].toLowerCase() === "ms" ? parseFloat(m[1]) / 1000 : parseFloat(m[1]);
+  }
+  err.daily = /per ?day|perday|\bRPD\b|\bTPD\b|daily/i.test(raw);
+  return err;
+}
+
+/* Called when fetch itself fails. A "no-cors" request tells apart "cannot reach the service at all" from "reached it, but it refused this page". */
+async function networkError(provider) {
+  var e = new Error("network");
+  e.kind = "network";
+  e.provider = provider;
+  e.offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  e.where = (location.origin && location.origin !== "null") ? location.origin : (location.protocol || "unknown") + " (no web address)";
+  try {
+    await fetch(new URL(PROVIDERS[provider].base).origin + "/", { mode: "no-cors" });
+    e.reachable = true;
+  } catch (x) { e.reachable = false; }
+  return e;
+}
+
+async function readSSE(resp, onData) {
+  var feed = function (line) {
+    if (line.indexOf("data:") !== 0) return;
+    var payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    var obj;
+    try { obj = JSON.parse(payload); } catch (e) { return; }
+    onData(obj);
+  };
+  if (!resp.body || !resp.body.getReader) {
+    (await resp.text()).split(/\r?\n/).forEach(feed);
+    return;
+  }
+  var reader = resp.body.getReader();
+  var dec = new TextDecoder();
+  var buf = "";
+  for (;;) {
+    var step = await reader.read();
+    if (step.done) break;
+    buf += dec.decode(step.value, { stream: true });
+    var lines = buf.split(/\r?\n/);
+    buf = lines.pop();
+    lines.forEach(feed);
+  }
+  buf += dec.decode();
+  if (buf) feed(buf);
+}
+
+async function requestOnce(provider, model, key, system, user, onText, signal, images) {
+  var cfg = PROVIDERS[provider];
+  var url, init;
+  if (provider === "groq") {
+    var body = { model: model, stream: true, max_tokens: 3000, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+    if (/^openai\/gpt-oss/.test(model)) body.reasoning_effort = "low";
+    url = cfg.base + "/chat/completions";
+    init = { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify(body), signal: signal };
+  } else {
+    url = cfg.base + "/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse";
+    init = {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: (images || []).map(function (im) { return { inlineData: { mimeType: im.mime, data: im.data } }; }).concat([{ text: user }]) }] }),
+      signal: signal
+    };
+  }
+  var resp;
+  try { resp = await fetch(url, init); }
+  catch (e) {
+    if (signal.aborted) throw e;
+    throw await networkError(provider);
+  }
+  if (!resp.ok) throw await httpError(resp, provider, model);
+
+  var text = "", truncated = false, blocked = "";
+  await readSSE(resp, function (obj) {
+    if (obj.error && obj.error.message) {
+      var se = new Error(obj.error.message);
+      se.status = parseInt(obj.error.code, 10) || 500;
+      se.provider = provider; se.model = model;
+      se.daily = /per ?day|perday|\bRPD\b|\bTPD\b|daily/i.test(JSON.stringify(obj.error));
+      throw se;
+    }
+    if (provider === "groq") {
+      var ch = obj.choices && obj.choices[0];
+      if (!ch) return;
+      var c = ch.delta && ch.delta.content;
+      if (c) { text += c; onText(text); }
+      if (ch.finish_reason === "length") truncated = true;
+    } else {
+      if (obj.promptFeedback && obj.promptFeedback.blockReason) blocked = obj.promptFeedback.blockReason;
+      var cand = obj.candidates && obj.candidates[0];
+      if (!cand) return;
+      var parts = (cand.content && cand.content.parts) || [];
+      var added = false;
+      parts.forEach(function (p) { if (p && typeof p.text === "string" && !p.thought) { text += p.text; added = true; } });
+      if (added) onText(text);
+      if (cand.finishReason === "MAX_TOKENS") truncated = true;
+      if (/SAFETY|RECITATION|PROHIBITED|BLOCKLIST/.test(cand.finishReason || "")) blocked = cand.finishReason;
+    }
+  });
+  if (!text.trim() && blocked) { var be = new Error("blocked: " + blocked); be.kind = "blocked"; throw be; }
+  return { text: text, truncated: truncated };
+}
+
+/* Errors that usually pass by themselves: "high demand" (503), server hiccups, rate limits per minute, a dropped stream. */
+function isTransient(err) {
+  if (!err || err.kind === "blocked" || err.kind === "network") return false;
+  var s = err.status;
+  if (s === 429) return !err.daily;
+  if (s === 408 || s === 500 || s === 502 || s === 503 || s === 504 || s === 529) return true;
+  return !s;
+}
+
+/* Errors where the same model will not help, but another model may. */
+function skipsModel(err) {
+  var s = err && err.status;
+  return s === 404 || s === 413 || (s === 429 && !!err.daily);
+}
+
+function whyText(err, label) {
+  var s = err && err.status;
+  if (s === 429) return "Free limit reached on " + label + ".";
+  if (s === 503 || s === 529) return label + " is busy right now (" + s + ").";
+  if (s >= 500) return label + " had a hiccup (" + s + ").";
+  return "The connection to " + label + " dropped.";
+}
+
+function retryDelay(err, attempt) {
+  var base = [4, 9, 16][attempt - 1] || 16;
+  if (err && err.retryAfter) base = Math.max(base, Math.ceil(err.retryAfter));
+  return Math.ceil(base * (0.8 + Math.random() * 0.4));
+}
+
+/* The order of models to try for one turn: the chosen model first, then backups, then the chosen model once more. */
+function buildPlan(bot) {
+  if (!state.auto) return [{ provider: bot.provider, model: bot.model, tries: 4, backup: false }];
+  var plan = [{ provider: bot.provider, model: bot.model, tries: 3, backup: false }];
+  var seen = {};
+  var mainKey = bot.provider + "|" + bot.model;
+  seen[mainKey] = true;
+  var add = function (p, m) {
+    var k = p + "|" + m;
+    if (!m || seen[k] || !state.keys[p]) return;
+    seen[k] = true;
+    plan.push({ provider: p, model: m, tries: 2, backup: true });
+  };
+  PROVIDERS[bot.provider].suggest.forEach(function (m) { add(bot.provider, m); });
+  Object.keys(PROVIDERS).forEach(function (p) {
+    if (p === bot.provider) return;
+    add(p, PROVIDERS[p].defaultModel);
+    PROVIDERS[p].suggest.slice(0, 1).forEach(function (m) { add(p, m); });
+  });
+  /* A model that was busy a moment ago goes to the back of the line for a while, so the next bots do not wait for it again. */
+  if (cool[mainKey] && cool[mainKey] > Date.now() && plan.length > 1) {
+    var main = plan.shift();
+    main.tries = 1;
+    plan[0].tries = 3;
+    plan.push(main);
+  }
+  plan.push({ provider: bot.provider, model: bot.model, tries: 2, backup: false, pause: 15 });
+  return plan;
+}
+
+var cool = {};
+
+async function countdown(secs, why, h, signal) {
+  var end = Date.now() + secs * 1000;
+  for (;;) {
+    var left = end - Date.now();
+    if (left <= 0) break;
+    if (h.onWait) h.onWait(Math.ceil(left / 1000), why);
+    await sleepAbortable(Math.min(1000, left), signal);
+  }
+  if (h.onWait) h.onWait(0, "");
+}
+
+async function callModel(bot, system, user, h, signal) {
+  h = h || {};
+  var plan = buildPlan(bot);
+  var imgs = h.images && h.images.length ? h.images : null;
+  if (imgs && PROVIDERS[bot.provider].vision) plan = plan.filter(function (s) { return PROVIDERS[s.provider].vision; });
+  var failures = 0;
+  var models = {};
+  var lastErr = null;
+  for (var pi = 0; pi < plan.length; pi++) {
+    var step = plan[pi];
+    if (step.pause && lastErr) {
+      await countdown(Math.min(45, Math.max(step.pause, Math.ceil(lastErr.retryAfter || 0))), "Everything is busy. Giving it a moment.", h, signal);
+    }
+    for (var attempt = 1; attempt <= step.tries; attempt++) {
+      if (signal.aborted) throw abortErr();
+      models[step.provider + "|" + step.model] = true;
+      if (h.onAttempt) h.onAttempt({ provider: step.provider, model: step.model, backup: step.backup, failures: failures });
+      try {
+        var out = await requestOnce(step.provider, step.model, state.keys[step.provider], system, user, h.onText || function () {}, signal, PROVIDERS[step.provider].vision ? imgs : null);
+        out.provider = step.provider;
+        out.model = step.model;
+        out.backup = step.backup;
+        out.failures = failures;
+        if (step.backup) cool[bot.provider + "|" + bot.model] = Date.now() + 120000;
+        else delete cool[bot.provider + "|" + bot.model];
+        return out;
+      } catch (err) {
+        if (signal.aborted || (err && err.name === "AbortError")) throw err;
+        var skip = skipsModel(err);
+        if (!isTransient(err) && !skip) throw err;
+        lastErr = err;
+        failures++;
+        if (skip) break;
+        if (err.status === 429 && state.auto && pi < plan.length - 1) break;
+        if (err.retryAfter > 45) break;
+        if (attempt < step.tries) await countdown(retryDelay(err, attempt), whyText(err, PROVIDERS[step.provider].label), h, signal);
+      }
+    }
+  }
+  lastErr.attempts = failures;
+  lastErr.models = Object.keys(models).length;
+  throw lastErr;
+}
+
+function explain(err, bot) {
+  var label = PROVIDERS[bot.provider] ? PROVIDERS[bot.provider].label : "The service";
+  var msg = err && err.message ? err.message : "";
+  if (err && err.kind === "network") {
+    if (err.offline) return "Your device looks offline. Connect to the internet, then try again.";
+    if (err.reachable) return label + " can be reached, but it refused a request from this page. This usually happens when the file is opened straight from a computer or an app. Put the file on GitHub Pages or Netlify and open it from that web address. This page is open from: " + err.where + ".";
+    return "This page cannot reach " + label + " at all. Possible reasons: no internet, a school or work network that blocks it, an ad blocker, or the file is open inside an app preview that blocks outgoing requests. Open the file in Chrome from your Downloads folder, or from a web address on GitHub Pages or Netlify. This page is open from: " + (err.where || "unknown") + ".";
+  }
+  if (err && err.kind === "blocked") return label + " blocked this reply (" + msg.replace("blocked: ", "") + "). Change the job or the bot's instructions and try again.";
+  var s = err && err.status;
+  var tried = err && err.attempts ? " The team already tried " + err.attempts + (err.attempts === 1 ? " time" : " times") + " on " + err.models + (err.models === 1 ? " model." : " models.") : "";
+  if (!s && /failed to fetch|load failed|networkerror|network error|terminated/i.test(msg)) return "The connection to " + label + " dropped." + tried;
+  if (s === 401 || s === 403 || (s === 400 && /api key/i.test(msg))) return label + " did not accept the key. Check it in the Keys tab.";
+  if (s === 404) return label + " does not know the model " + (bot.model ? "\"" + bot.model + "\"" : "") + ". Pick another model for this bot, or press Check key to see the list.";
+  if (s === 413) return "The request was too big for " + bot.model + "'s per-minute limit. Use fewer rounds or a shorter job, or pick another model.";
+  if (s === 429) return err.daily
+    ? "The free limit for today is used up on " + label + "." + tried + " Add a key for the other service, or try again tomorrow."
+    : label + " says too many requests right now." + tried;
+  if (s === 503 || s === 529) return label + " stayed busy (" + s + ": high demand on their side)." + tried + " This usually passes within a few minutes.";
+  return label + " had a problem" + (s ? " (" + s + ")" : "") + (msg ? ": " + msg.slice(0, 200) : "") + "." + tried;
+}
+
+/* ---------- team builder ---------- */
+
+async function buildTeam() {
+  if (running || $("build-team").disabled) return;
+  var status = $("build-status");
+  if (!state.task.trim()) { status.className = "hint bad"; status.textContent = "Write the job in the Job tab first."; return; }
+  var provider = null;
+  var first = state.bots[0];
+  if (first && state.keys[first.provider]) provider = first.provider;
+  else provider = Object.keys(PROVIDERS).filter(function (p) { return state.keys[p]; })[0];
+  if (!provider) { status.className = "hint bad"; status.textContent = "Add a key in the Keys tab first."; setTab("keys"); return; }
+  var model = first && first.provider === provider && first.model ? first.model : PROVIDERS[provider].defaultModel;
+
+  var system = "You design small teams of AI bots. Each bot has one clear role. The bots work in order and pass the work along. The last bot is the checker, who approves the work or sends back fixes.";
+  var user = [
+    "THE JOB:\n" + state.task.trim(),
+    "BACKGROUND NOTES (may be empty):\n" + (state.notes.trim() || "(none)"),
+    "Design a team of 3 to 5 bots for this job.",
+    "Rules:\n- Each bot has a short name (1 to 3 words) and a role of 2 to 5 sentences, written as instructions to the bot (\"You ...\").\n- Order matters: planning or research first, the bot that makes the final result in the middle, a checker last.\n- The last bot is the checker. Its role must say it checks the latest result against the job and either approves it or lists at most 4 specific fixes.\n- Exactly one bot makes the final result. Mark it \"final\": true.\n- The bots cannot browse the internet.\n- Write the roles in English unless the job is written in another language. Then write the roles in that language.",
+    "Reply with JSON only, with no markdown fence, in this shape:\n{\"title\":\"short team name\",\"bots\":[{\"name\":\"...\",\"role\":\"...\",\"final\":false}]}"
+  ].join("\n\n");
+
+  $("build-team").disabled = true;
+  status.className = "hint";
+  status.textContent = "Designing your team with " + PROVIDERS[provider].label + "...";
+  var ac = new AbortController();
+  try {
+    var out = await callModel({ provider: provider, model: model }, system, user, { onText: function () {}, onWait: function (s, why) { if (s) status.textContent = (why || "Busy.") + " Trying again in " + s + (s === 1 ? " second" : " seconds") + "..."; } }, ac.signal);
+    var raw = out.text;
+    var a = raw.indexOf("{"), z = raw.lastIndexOf("}");
+    if (a < 0 || z <= a) throw new Error("The reply was not a team.");
+    var data = JSON.parse(raw.slice(a, z + 1));
+    var list = (Array.isArray(data.bots) ? data.bots : []).filter(function (b) { return b && b.name && b.role; }).slice(0, 6);
+    if (list.length < 2) throw new Error("The team was too small.");
+    var hasFinal = list.some(function (b) { return b.final === true; });
+    state.bots = list.map(function (b, i) {
+      return { id: rid(), name: String(b.name).slice(0, 24), prompt: String(b.role).slice(0, 2000), final: hasFinal ? b.final === true : i === list.length - 2, c: (i % 6) + 1, provider: provider, model: model };
+    });
+    state.presetId = "custom";
+    resetRun();
+    saveConfig();
+    renderAll();
+    $("build-status").className = "hint ok";
+    $("build-status").textContent = "Done. Your new team is below" + (data.title ? ": " + String(data.title).slice(0, 60) : "") + ". Check the roles, then press Start the team.";
+  } catch (err) {
+    status.className = "hint bad";
+    status.textContent = (err && (err.status || err.kind)) ? explain(err, { provider: provider, model: model, name: "Team Builder" }) : "The Team Builder could not make a team this time. Try again, or add bots by hand.";
+  } finally {
+    $("build-team").disabled = isLocked();
+  }
+}
+
+/* ---------- relay and log ---------- */
+
+function lastMsg(botId) {
+  for (var i = state.messages.length - 1; i >= 0; i--) if (state.messages[i].botId === botId) return state.messages[i];
+  return null;
+}
+
+function renderRelay() {
+  var track = $("track");
+  track.textContent = "";
+  var idle = state.run.status === "idle" && !state.messages.length;
+  state.bots.forEach(function (b, i) {
+    var m = lastMsg(b.id);
+    var cur = m && m.round === state.run.round ? m : null;
+    var st = "wait", label = "waiting";
+    if (idle) { st = "idle"; label = i === 0 ? "goes first" : "waiting"; }
+    else if (cur) {
+      if (cur.status === "live") { st = "live"; label = cur.wait ? "waiting" : (cur.text ? "writing" : "thinking"); }
+      else if (cur.status === "done") { st = "done"; label = cur.approved ? "approved" : "done"; }
+      else if (cur.status === "stopped") { st = "stop"; label = "stopped"; }
+      else { st = "fail"; label = "failed"; }
+    }
+    if (i > 0) track.append(el("li", { class: "link" + (st === "live" ? " live" : ""), "aria-hidden": "true" }));
+    var stn = el("li", { class: "stn " + st },
+      el("span", { class: "dot" }, String(i + 1)),
+      el("span", { class: "nm" }, displayName(b, i)),
+      el("span", { class: "pv" }, PROVIDERS[cur && cur.provider ? cur.provider : b.provider].label + (cur && cur.backup ? " backup" : "")),
+      el("span", { class: "st" }, label));
+    stn.style.setProperty("--bc", "var(--b" + b.c + ")");
+    track.append(stn);
+  });
+
+  var r = state.run, text = "";
+  if (r.status === "running") {
+    var act = state.messages[state.messages.length - 1];
+    var who = act && act.kind !== "human" ? act.name : "";
+    var doing = act && act.wait ? "waiting for the free limit" : (act && act.text ? "writing" : "thinking");
+    text = (r.feedback ? "Changes round. " : "Round " + r.round + " of " + r.total + ". ") + who + " is " + doing + ".";
+  } else if (r.status === "idle") {
+    text = "Ready. " + displayName(state.bots[0], 0) + " goes first.";
+  } else {
+    text = r.note || "";
+  }
+  $("relay-status").textContent = text;
+
+  var rb = $("resume");
+  var canResume = !!(r.resume && (r.status === "error" || r.status === "stopped") && state.bots[r.resume.i]);
+  rb.hidden = !canResume;
+  if (canResume) rb.textContent = "Continue from " + displayName(state.bots[r.resume.i], r.resume.i);
+}
+
+function addMsgNode(m) {
+  var empty = $("log").querySelector(".empty");
+  if (empty) empty.remove();
+  var who = el("span", { class: "who" });
+  var meta = el("span", { class: "meta" });
+  var pill = el("span", { class: "pill", hidden: true });
+  var body = el("div", { class: "body" });
+  var root = el("article", { class: "msg" + (m.kind === "human" ? " human" : "") }, el("header", null, who, meta, pill), body);
+  root.style.setProperty("--bc", m.kind === "human" ? "var(--accent)" : "var(--b" + m.c + ")");
+  msgNodes.set(m.id, { root: root, who: who, meta: meta, pill: pill, body: body });
+  $("log").append(root);
+  updateMsg(m);
+  try { root.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignore */ }
+}
+
+function updateMsg(m) {
+  var n = msgNodes.get(m.id);
+  if (!n) return;
+  n.who.textContent = m.name;
+  if (m.kind === "human") { n.meta.textContent = "your note for the next round"; n.body.className = "body"; n.body.textContent = m.text; return; }
+  n.meta.textContent = "round " + m.round + " \u00b7 turn " + m.step + " \u00b7 " + (m.model || "") + (m.backup ? " (backup)" : "") + (m.tries ? " \u00b7 " + m.tries + (m.tries === 1 ? " retry" : " retries") : "") + (m.truncated ? " \u00b7 cut short" : "");
+  var think = m.status === "live" && !m.text;
+  n.body.className = "body" + (think ? " think" : "") + (m.status === "error" ? " err" : "");
+  var idleText = m.wait
+    ? (m.why || "Busy.") + " Trying again in " + m.wait + (m.wait === 1 ? " second" : " seconds")
+    : (m.backup ? "Backup model " + m.model + " is thinking" : "Thinking");
+  n.body.textContent = m.text || (think ? idleText : m.status === "stopped" ? "Stopped before this bot answered." : m.error || "");
+  var label = "", kind = "note";
+  if (m.approved) { label = "approved"; kind = "ok"; }
+  else if (m.status === "error") { label = "failed"; kind = "err"; }
+  else if (m.status === "stopped") { label = "stopped"; }
+  n.pill.hidden = !label;
+  n.pill.textContent = label;
+  n.pill.className = "pill " + kind;
+}
+
+function renderLog() {
+  var log = $("log");
+  log.textContent = "";
+  msgNodes.clear();
+  if (state.messages.length) { state.messages.forEach(addMsgNode); return; }
+  var names = state.bots.map(displayName);
+  var order = names.length > 1 ? names.slice(0, -1).join(", ") + " and then " + names[names.length - 1] : names[0];
+  log.append(el("p", { class: "empty" }, "Write the job, then press Start the team. The bots speak in this order: " + order + ". Every message appears here as it is written, and the final result is saved for you."));
+}
+
+function pickFinal() {
+  var done = state.messages.filter(function (m) { return m.kind !== "human" && m.text && (m.status === "done" || m.status === "stopped"); });
+  if (!done.length) return null;
+  var finalIds = {};
+  state.bots.forEach(function (b) { if (b.final) finalIds[b.id] = true; });
+  var i;
+  for (i = done.length - 1; i >= 0; i--) if (finalIds[done[i].botId] && !done[i].approved) return done[i];
+  for (i = done.length - 1; i >= 0; i--) if (!done[i].approved) return done[i];
+  return done[done.length - 1];
+}
+
+function renderFinal() {
+  var m = pickFinal();
+  var box = $("final");
+  if (!m) { box.hidden = true; return; }
+  box.hidden = false;
+  var finished = state.run.status === "done";
+  $("final-title").textContent = (finished ? "Final result from " : "Latest draft from ") + m.name;
+  $("final-meta").textContent = wordCount(m.text) + " words \u00b7 " + (m.model || "");
+  $("final-body").textContent = m.text;
+  $("revise").hidden = state.run.status === "running" || state.run.status === "idle";
+}
+
+function renderAll() {
+  $("job-text").value = state.task;
+  $("notes-text").value = state.notes;
+  var sel = $("rounds");
+  if (!sel.options.length) for (var r = 1; r <= 4; r++) sel.append(el("option", { value: String(r) }, r + (r === 1 ? " round" : " rounds")));
+  sel.value = String(state.rounds);
+  $("key-gemini").value = state.keys.gemini;
+  $("key-groq").value = state.keys.groq;
+  $("remember").checked = state.remember;
+  renderTabs();
+  renderPills();
+  renderSummary();
+  renderCost();
+  renderLog();
+  renderRelay();
+  renderFinal();
+  renderBench();
+  renderResults();
+  applyLock();
+}
+
+/* ---------- running the team ---------- */
+
+function buildPrompts(team, i, round, total) {
+  var bot = team[i];
+  var isLast = team.length > 1 && i === team.length - 1;
+  var order = team.map(function (b, k) { return (k + 1) + ". " + b.name; }).join(", ");
+
+  var done = state.messages.filter(function (m) { return (m.kind === "human" || m.status === "done") && m.text; });
+  var picked = [];
+  var budget = 9000;
+  for (var k = done.length - 1; k >= 0 && budget > 0; k--) {
+    var t = done[k].text;
+    if (t.length > 4000) t = t.slice(0, 4000) + "\n[cut: the rest is left out]";
+    if (t.length > budget && picked.length) break;
+    budget -= t.length;
+    picked.unshift({ m: done[k], t: t });
+  }
+  var skipped = done.length - picked.length;
+  var history = picked.length
+    ? picked.map(function (p) { return p.m.kind === "human" ? "[You, the human, asking for changes]\n" + p.t : "[" + p.m.name + ", round " + p.m.round + "]\n" + p.t; }).join("\n\n")
+    : "(Nothing yet. You speak first.)";
+
+  var rules = [
+    "- Write only your own turn, as " + bot.name + ". Never write lines for other bots.",
+    "- Build on your teammates' work. Never add a hand-over line such as \"Over to the Reviewer\". The team passes the work along by itself.",
+    "- Keep your turn under 150 words unless you are writing the full deliverable.",
+    "- Reply in the language of the human's job.",
+    "- No markdown styling such as ** or # headings. Code can be written as plain code.",
+    "- No preamble such as Sure or Here is."
+  ];
+  if (state.run.feedback) rules.push("- The human has seen the last result and asked for changes. Follow their latest note, marked [You], and keep what was already good.");
+  rules.push(isLast
+    ? "- You decide when the work is finished. If it is good enough, begin your reply with the single word APPROVED, then one short sentence. If it is not, list the exact fixes and the team will go another round."
+    : "- Never begin your reply with the word APPROVED.");
+
+  var system = [
+    "You are \"" + bot.name + "\", one bot on a small team of AI bots. The bots take turns in a fixed order and pass the work to each other. Team order: " + order + ". This is round " + round + (state.run.feedback ? " (a round of changes)." : " of " + total + "."),
+    "YOUR ROLE:\n" + (bot.prompt.trim() || "Do your part of the job well."),
+    "RULES:\n" + rules.join("\n")
+  ].join("\n\n");
+
+  var parts = ["THE JOB FROM THE HUMAN:\n" + state.task.trim()];
+  if (state.notes.trim()) parts.push("BACKGROUND NOTES FROM THE HUMAN:\n" + state.notes.trim());
+  if (state.images.length) {
+    var np = state.images.length;
+    parts.push(PROVIDERS[bot.provider].vision
+      ? "THE HUMAN ATTACHED " + np + (np === 1 ? " PICTURE" : " PICTURES") + " TO THE JOB. They are shown with this message. Look at them carefully and describe only what you can really see."
+      : "The human attached " + np + (np === 1 ? " picture" : " pictures") + " to the job, but you cannot see them. Rely on what your teammates write about them, and do not guess what is in them.");
+  }
+  parts.push("WHAT THE TEAM HAS WRITTEN SO FAR" + (skipped > 0 ? " (the " + skipped + " oldest turns are left out)" : "") + ":\n" + history);
+  parts.push("Now write your turn as " + bot.name + ".");
+  return { system: system, user: parts.join("\n\n") };
+}
+
+/* Some models end a finished text with "Over to the Reviewer." That line is chatter, not part of the result. */
+function stripHandoff(t, names) {
+  var list = names.filter(Boolean).map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+  list.push("reviewer", "editor", "checker", "writer", "next bot", "the team");
+  var re = new RegExp("\\n+[ \\t]*(?:over to|handing (?:it |this )?(?:over|off) to|passing (?:it |this )?(?:on )?to)\\s+(?:the\\s+)?(?:" + list.join("|") + ")\\b[^\\n]{0,40}$", "i");
+  return t.replace(re, "").trim();
+}
+
+function revealRelay() {
+  try {
+    if (window.matchMedia("(max-width:959px)").matches) {
+      var calm = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+      $("relay-panel").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function preflight() {
+  var missing = {};
+  state.bots.forEach(function (b, i) {
+    if (!state.keys[b.provider]) (missing[b.provider] = missing[b.provider] || []).push(displayName(b, i));
+  });
+  var provs = Object.keys(missing);
+  if (provs.length) {
+    var p = provs[0];
+    setTab("keys", "#key-" + p);
+    return "Add a " + PROVIDERS[p].label + " key in the Keys tab first. " + missing[p].join(", ") + " use" + (missing[p].length === 1 ? "s" : "") + " " + PROVIDERS[p].label + ", or switch " + (missing[p].length === 1 ? "that bot" : "those bots") + " to the other service.";
+  }
+  for (var i = 0; i < state.bots.length; i++) {
+    if (!state.bots[i].model.trim()) { setTab("team"); return "Type a model name for " + displayName(state.bots[i], i) + "."; }
+  }
+  return "";
+}
+
+function lastRoundNumber() {
+  var r = 0;
+  state.messages.forEach(function (m) { if (m.round > r) r = m.round; });
+  return r;
+}
+
+/* opts.feedback: the human's change request (one more round). opts.resume: pick up at the bot that failed or was stopped. */
+async function runTeam(opts) {
+  if (running) return;
+  opts = opts || {};
+  var note = $("run-note");
+  var feedback = (opts.feedback || "").trim();
+  var resume = opts.resume && state.run.resume ? state.run.resume : null;
+  if (!state.task.trim()) { note.textContent = "Write the job first, then press Start the team."; setTab("job", "#job-text"); return; }
+  var problem = preflight();
+  if (problem) { note.textContent = problem; return; }
+  note.textContent = "";
+
+  running = true;
+  stopFlag = false;
+  var team = state.bots.map(function (b, i) { return { id: b.id, name: displayName(b, i), prompt: b.prompt, c: b.c, provider: b.provider, model: b.model.trim() }; });
+  var startRound, endRound, startIndex = 0, isFeedback = !!feedback;
+  if (resume) {
+    startRound = resume.round;
+    endRound = resume.endRound;
+    startIndex = Math.min(resume.i, team.length - 1);
+    isFeedback = !!resume.feedback;
+    while (state.messages.length && state.messages[state.messages.length - 1].kind !== "human" && state.messages[state.messages.length - 1].status !== "done") state.messages.pop();
+  } else if (feedback) {
+    startRound = lastRoundNumber() + 1;
+    endRound = startRound;
+    state.messages.push({ id: "m" + (state.messages.length + 1), kind: "human", name: "You", c: 0, round: startRound, text: feedback, status: "done" });
+  } else {
+    state.messages = [];
+    startRound = 1;
+    endRound = state.rounds;
+  }
+  state.run = { status: "running", round: startRound, total: endRound, note: "", feedback: isFeedback, resume: null };
+  renderLog(); renderFinal(); renderRelay(); applyLock(); revealRelay();
+
+  var outcome = "done";
+  var approvedBy = null;
+
+  outer:
+  for (var round = startRound; round <= endRound; round++) {
+    for (var i = (round === startRound ? startIndex : 0); i < team.length; i++) {
+      if (stopFlag) { outcome = "stopped"; state.run.resume = { round: round, i: i, endRound: endRound, feedback: isFeedback }; break outer; }
+      const bot = team[i];
+      const turn = state.messages.filter(function (x) { return x.kind !== "human"; }).length + 1;
+      const msg = { id: "m" + (state.messages.length + 1), kind: "bot", botId: bot.id, name: bot.name, c: bot.c, provider: bot.provider, model: bot.model, round: round, step: turn, text: "", wait: 0, status: "live", approved: false, truncated: false, error: "" };
+      state.messages.push(msg);
+      state.run.round = round;
+      addMsgNode(msg); renderRelay(); renderFinal();
+
+      ctrl = new AbortController();
+      try {
+        const prompts = buildPrompts(team, i, round, endRound);
+        const out = await callModel(bot, prompts.system, prompts.user, {
+          images: state.images,
+          onAttempt: function (a) {
+            msg.provider = a.provider; msg.model = a.model; msg.backup = a.backup; msg.tries = a.failures;
+            msg.text = ""; msg.wait = 0; msg.why = "";
+            updateMsg(msg); renderRelay();
+          },
+          onText: function (t) { msg.wait = 0; msg.text = t; updateMsg(msg); renderRelay(); },
+          onWait: function (s, why) { msg.wait = s; msg.why = why || ""; updateMsg(msg); renderRelay(); }
+        }, ctrl.signal);
+        msg.text = stripHandoff(String((out && out.text) || "").trim(), team.map(function (b) { return b.name; })) || "(No reply.)";
+        msg.truncated = !!(out && out.truncated);
+        msg.status = "done";
+      } catch (err) {
+        state.run.resume = { round: round, i: i, endRound: endRound, feedback: isFeedback };
+        if (stopFlag) { msg.status = "stopped"; outcome = "stopped"; }
+        else { msg.status = "error"; msg.error = explain(err, bot); outcome = "error"; state.run.note = msg.error + " Press Continue to pick up from " + bot.name + ", or Start the team to begin again."; }
+        msg.wait = 0;
+        updateMsg(msg);
+        break outer;
+      }
+
+      msg.wait = 0;
+      if (team.length > 1 && i === team.length - 1 && /^\W*approved\b/i.test(msg.text)) {
+        msg.approved = true;
+        approvedBy = msg;
+      }
+      updateMsg(msg); renderRelay(); renderFinal();
+      if (approvedBy) break outer;
+    }
+  }
+
+  running = false;
+  ctrl = null;
+  state.run.status = outcome;
+  if (outcome === "done") state.run.note = approvedBy
+    ? "Done. " + approvedBy.name + " approved the work in round " + approvedBy.round + "."
+    : (state.run.feedback ? "Done. The team applied your changes." : "Done. The team used all " + state.rounds + " rounds.");
+  if (outcome === "stopped") state.run.note = "Stopped. Press Continue to pick up where it stopped, or Start the team to begin again.";
+  applyLock(); renderRelay(); renderFinal();
+  if (outcome === "done") {
+    var fin = pickFinal();
+    if (fin) { saveResult(fin, state.run.feedback); toast("Saved to the Saved tab."); }
+  }
+}
+
+function stopRun() {
+  stopFlag = true;
+  $("stop").disabled = true;
+  if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } }
+}
+
+function sendChanges() {
+  var box = $("fb-text");
+  var text = box.value.trim();
+  if (!text) { toast("Write what you want changed first."); box.focus(); return; }
+  box.value = "";
+  runTeam({ feedback: text });
+}
+
+/* ---------- start up ---------- */
+
+function boot() {
+  state = defaults();
+  var stored = readStore(CONFIG_KEY);
+  if (stored && Array.isArray(stored.bots) && stored.bots.length) {
+    var bots = cleanBots(stored.bots);
+    if (bots.length) state.bots = bots;
+    if (typeof stored.task === "string") state.task = stored.task;
+    if (typeof stored.notes === "string") state.notes = stored.notes;
+    state.rounds = clamp(parseInt(stored.rounds, 10) || 2, 1, 4);
+    if (typeof stored.auto === "boolean") state.auto = stored.auto;
+    state.presetId = typeof stored.presetId === "string" ? stored.presetId : "custom";
+    if (state.presetId !== "custom" && !tplById(state.presetId)) state.presetId = "custom";
+  }
+  var k = readStore(KEYS_KEY);
+  if (k && k.keys) {
+    state.keys.gemini = String(k.keys.gemini || "");
+    state.keys.groq = String(k.keys.groq || "");
+  }
+  var bench = readStore(BENCH_KEY);
+  if (Array.isArray(bench)) state.bench = bench.filter(function (b) { return b && typeof b.name === "string" && typeof b.prompt === "string" && typeof b.id === "string"; }).slice(0, 40);
+  var res = readStore(RESULTS_KEY);
+  if (Array.isArray(res)) state.results = res.filter(function (r) { return r && typeof r.text === "string" && typeof r.id === "string"; }).slice(0, 30);
+  if (!(state.keys.gemini || state.keys.groq)) state.tab = "keys";
+
+  fillModelLists();
+  try { if (window.self !== window.top) $("frame-warn").hidden = false; } catch (e) { $("frame-warn").hidden = false; }
+
+  TABS.forEach(function (t) { $("tab-" + t).addEventListener("click", function () { setTab(t); }); });
+  $("tablist").addEventListener("keydown", onTabKey);
+  $("job-text").addEventListener("input", function (e) { state.task = e.target.value; saveConfig(); });
+  $("job-text").addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runTeam(); } });
+  $("notes-text").addEventListener("input", function (e) { state.notes = e.target.value; saveConfig(); });
+  $("rounds").addEventListener("change", function (e) { state.rounds = clamp(parseInt(e.target.value, 10) || 2, 1, 4); renderCost(); saveConfig(); });
+  $("start").addEventListener("click", function () { runTeam(); });
+  $("stop").addEventListener("click", stopRun);
+  $("pic-add").addEventListener("click", function () { $("pic-input").click(); });
+  $("pic-input").addEventListener("change", function (e) { var files = e.target.files; addPictures(files).then(function () { e.target.value = ""; }); });
+  $("resume").addEventListener("click", function () { runTeam({ resume: true }); });
+  $("auto").addEventListener("change", function (e) { state.auto = e.target.checked; saveConfig(); renderAuto(); });
+  $("add-bot").addEventListener("click", addBlankBot);
+  $("open-bench").addEventListener("click", function () { setTab("bench"); });
+  $("all-gemini").addEventListener("click", function () { setAll("gemini"); });
+  $("all-groq").addEventListener("click", function () { setAll("groq"); });
+  $("build-team").addEventListener("click", buildTeam);
+  $("bench-save").addEventListener("click", saveNewBench);
+  $("copy").addEventListener("click", function () { var m = pickFinal(); if (m) copyText(m.text); });
+  $("download").addEventListener("click", function () { var m = pickFinal(); if (m) downloadFile(fileFor(state.task, m.text, Date.now())); });
+  $("fb-send").addEventListener("click", sendChanges);
+  $("check-gemini").addEventListener("click", function () { checkKey("gemini"); });
+  $("check-groq").addEventListener("click", function () { checkKey("groq"); });
+  ["gemini", "groq"].forEach(function (p) {
+    $("pill-" + p).addEventListener("click", function () { setTab("keys", "#key-" + p); });
+    $("key-" + p).addEventListener("input", function (e) { state.keys[p] = e.target.value.trim(); saveKeys(); renderPills(); renderAuto(); });
+  });
+  $("remember").addEventListener("change", function (e) { state.remember = e.target.checked; saveKeys(); });
+
+  renderAll();
+}
+
+boot();
+
+})();
+</script>
+</body>
+</html>
